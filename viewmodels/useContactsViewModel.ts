@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ContactFormValues } from '../components/ContactForm';
+import type { ContactFormValues } from '../components/forms/ContactForm';
 import type { Contact } from '../models/Contact';
 import { contactRepository } from '../repositories/activeRepositories';
 import { logAudit } from '../utils/auditLog';

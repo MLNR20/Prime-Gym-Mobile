@@ -3,14 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import DashboardScreen from './screens/DashboardScreen';
+import DashboardScreen from './screens/tabs/DashboardScreen';
 import { useCloudSync } from '../viewmodels/useCloudSync';
 import { useExpiredSubscriptionNotifier } from '../viewmodels/useExpiredSubscriptionNotifier';
 import { useUnreadNotificationCount } from '../viewmodels/useNotificationsViewModel';
-import InboxScreen from './screens/InboxScreen';
-import ManageScreen from './screens/ManageScreen';
-import ProfileScreen from './screens/ProfileScreen';
-import SettingsScreen from './screens/SettingsScreen';
+import InboxScreen from './screens/tabs/InboxScreen';
+import ManageScreen from './screens/tabs/ManageScreen';
+import ProfileScreen from './screens/tabs/ProfileScreen';
+import SettingsScreen from './screens/tabs/SettingsScreen';
 import { palette } from '../utils/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];

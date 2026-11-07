@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { MemberFormValues } from '../components/MemberForm';
+import type { MemberFormValues } from '../components/forms/MemberForm';
 import type { Member } from '../models/Member';
 import { memberRepository } from '../repositories/activeRepositories';
 import { logAudit } from '../utils/auditLog';

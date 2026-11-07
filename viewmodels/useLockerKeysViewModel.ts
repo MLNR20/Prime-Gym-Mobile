@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { LockerKeyFormValues } from '../components/LockerKeyForm';
+import type { LockerKeyFormValues } from '../components/forms/LockerKeyForm';
 import type { LockerKey } from '../models/LockerKey';
 import { lockerKeyRepository } from '../repositories/activeRepositories';
 import { logAudit } from '../utils/auditLog';

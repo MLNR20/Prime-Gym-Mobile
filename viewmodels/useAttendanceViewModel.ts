@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { AttendanceFormValues } from '../components/AttendanceForm';
-import type { AttendanceRow } from '../components/AttendanceListCard';
+import type { AttendanceFormValues } from '../components/forms/AttendanceForm';
+import type { AttendanceRow } from '../components/cards/AttendanceListCard';
 import type { AttendanceRecord } from '../models/AttendanceRecord';
 import type { LockerKey } from '../models/LockerKey';
 import type { Member } from '../models/Member';

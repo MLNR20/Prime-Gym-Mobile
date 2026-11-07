@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { EquipmentFormValues } from '../components/EquipmentForm';
+import type { EquipmentFormValues } from '../components/forms/EquipmentForm';
 import type { Equipment } from '../models/Equipment';
 import { equipmentRepository } from '../repositories/activeRepositories';
 import { logAudit } from '../utils/auditLog';

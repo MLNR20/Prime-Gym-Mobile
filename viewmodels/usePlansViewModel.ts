@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { PlanFormValues } from '../components/PlanForm';
+import type { PlanFormValues } from '../components/forms/PlanForm';
 import type { Plan } from '../models/Plan';
 import { memberRepository, planRepository } from '../repositories/activeRepositories';
 import { logAudit } from '../utils/auditLog';

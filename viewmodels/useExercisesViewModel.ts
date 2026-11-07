@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ExerciseFormValues } from '../components/ExerciseForm';
+import type { ExerciseFormValues } from '../components/forms/ExerciseForm';
 import type { Exercise } from '../models/Exercise';
 import type { Program } from '../models/Program';
 import { exerciseRepository, programRepository } from '../repositories/activeRepositories';

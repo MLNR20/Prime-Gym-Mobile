@@ -12,7 +12,7 @@ import {
   Poppins_800ExtraBold,
 } from '@expo-google-fonts/poppins';
 import BottomTabs from './routes/BottomTabs';
-import AuthScreen from './routes/screens/AuthScreen';
+import AuthScreen from './routes/screens/auth/AuthScreen';
 import { ThemeProvider, palette, useAppTheme } from './utils/theme';
 import { useAuthUser } from './viewmodels/useAuthViewModel';
 
