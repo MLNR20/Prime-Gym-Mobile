@@ -391,6 +391,29 @@ async function ensurePlansTable(db: SQLiteDatabase): Promise<void> {
     }
 }
 
+// Indexes on the columns tables are sorted by (see the orderBy of each Sqlite*Repository) and on the
+// columns that point at other tables. Created after the migrations so every column is guaranteed to exist;
+// IF NOT EXISTS makes this a no-op on later launches.
+const INDEXES: [name: string, table: string, columns: string][] = [
+    ['idx_members_last_name', 'members', 'last_name'],
+    ['idx_members_payment_date', 'members', 'payment_date'],
+    ['idx_members_expiration', 'members', 'subscription_expiration_date'],
+    ['idx_members_program', 'members', 'program_id'],
+    ['idx_attendance_time_in', 'attendance_records', 'time_in'],
+    ['idx_attendance_member', 'attendance_records', 'member_id'],
+    ['idx_attendance_locker_key', 'attendance_records', 'locker_key_id'],
+    ['idx_audit_logs_date_created', 'audit_logs', 'date_created'],
+    ['idx_notifications_date_created', 'notifications', 'date_created'],
+    ['idx_notifications_is_read', 'notifications', 'is_read'],
+    ['idx_exercises_program', 'exercises', 'program_id'],
+];
+
+async function ensureIndexes(db: SQLiteDatabase): Promise<void> {
+    await db.execAsync(
+        INDEXES.map(([name, table, columns]) => `CREATE INDEX IF NOT EXISTS ${name} ON ${table} (${columns});`).join('\n')
+    );
+}
+
 /** Opens (once) the on-device database and ensures tables used by the SQLite repositories exist. */
 export function getDb(): Promise<SQLiteDatabase> {
     if (!dbPromise) {
@@ -414,6 +437,7 @@ export function getDb(): Promise<SQLiteDatabase> {
             await db.execAsync(createNotificationsTableSql('notifications'));
             await migrateNotificationsTable(db);
             await ensurePlansTable(db);
+            await ensureIndexes(db);
             return db;
         });
     }

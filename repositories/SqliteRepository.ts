@@ -1,6 +1,9 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
+import type { SQLiteDatabase, SQLiteStatement } from 'expo-sqlite';
 import { generateId } from '../utils/generateId';
 import type { Repository } from './Repository';
+
+// Ids bound per statement; well under SQLite's bound-variable limit.
+const ID_CHUNK_SIZE = 500;
 
 /**
  * Generic Repository<T> backed by a single SQLite table. expo-sqlite has no live-query
@@ -15,7 +18,11 @@ export class SqliteRepository<T extends { id: string }, TNew extends Record<stri
     // when two statements run concurrently on the same connection. Screens mount in parallel (tab
     // navigators keep every tab alive) and each subscribes on first render, so every call is
     // funneled through this queue to run one statement at a time on the shared connection.
-    private queue: Promise<unknown> = Promise.resolve();
+    // The queue is shared by every repository (they all use the one connection), which also keeps a
+    // transaction from picking up statements issued by another table's repository.
+    private static queue: Promise<unknown> = Promise.resolve();
+    // The table's columns never change after startup migrations, so they are read once.
+    private knownColumns: Promise<Set<string>> | null = null;
 
     constructor(
         private readonly dbPromise: Promise<SQLiteDatabase>,
@@ -31,9 +38,22 @@ export class SqliteRepository<T extends { id: string }, TNew extends Record<stri
     }
 
     private runExclusive<R>(task: (db: SQLiteDatabase) => Promise<R>): Promise<R> {
-        const result = this.queue.then(() => this.dbPromise.then(task));
-        this.queue = result.catch(() => undefined);
+        const result = SqliteRepository.queue.then(() => this.dbPromise.then(task));
+        SqliteRepository.queue = result.catch(() => undefined);
         return result;
+    }
+
+    private getKnownColumns(db: SQLiteDatabase): Promise<Set<string>> {
+        if (!this.knownColumns) {
+            this.knownColumns = db
+                .getAllAsync<{ name: string }>(`PRAGMA table_info(${this.table})`)
+                .then((columns) => new Set(columns.map((column) => column.name)))
+                .catch((error) => {
+                    this.knownColumns = null;
+                    throw error;
+                });
+        }
+        return this.knownColumns;
     }
 
     async getAll(): Promise<T[]> {
@@ -101,26 +121,60 @@ export class SqliteRepository<T extends { id: string }, TNew extends Record<stri
         return row ? this.fromRow(row) : null;
     }
 
+    /** Reads several rows by id (in chunks, to stay under SQLite's bound-variable limit). */
+    async getByIds(ids: string[]): Promise<T[]> {
+        if (ids.length === 0) return [];
+        const rows = await this.runExclusive(async (db) => {
+            const found: Record<string, unknown>[] = [];
+            for (let start = 0; start < ids.length; start += ID_CHUNK_SIZE) {
+                const chunk = ids.slice(start, start + ID_CHUNK_SIZE);
+                const placeholders = chunk.map(() => '?').join(', ');
+                found.push(
+                    ...(await db.getAllAsync<Record<string, unknown>>(
+                        `SELECT * FROM ${this.table} WHERE id IN (${placeholders})`,
+                        ...chunk
+                    ))
+                );
+            }
+            return found;
+        });
+        return rows.map(this.fromRow);
+    }
+
     /**
      * Inserts each item under its own id, replacing the row if that id already exists. Used by cloud
      * sync to bring in records that are new or newer in the cloud; listeners hear about it once.
+     * Everything runs in one transaction with a prepared statement reused per set of columns, so a
+     * large first sync is one disk commit instead of one per row.
      */
     async upsertMany(items: T[]): Promise<void> {
         if (items.length === 0) return;
         await this.runExclusive(async (db) => {
             // Cloud documents written by older versions may carry fields this table no longer has.
-            const known = new Set(
-                (await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${this.table})`)).map((column) => column.name)
-            );
-            for (const item of items) {
-                const columns = Object.keys(item).filter((column) => column !== 'id' && known.has(column));
-                const placeholders = columns.map(() => '?').join(', ');
-                await db.runAsync(
-                    `INSERT OR REPLACE INTO ${this.table} (id, ${columns.join(', ')}) VALUES (?, ${placeholders})`,
-                    item.id,
-                    ...columns.map((column) => this.toBindValue((item as Record<string, unknown>)[column]))
-                );
-            }
+            const known = await this.getKnownColumns(db);
+            await db.withTransactionAsync(async () => {
+                const statements = new Map<string, SQLiteStatement>();
+                try {
+                    for (const item of items) {
+                        const columns = Object.keys(item).filter((column) => column !== 'id' && known.has(column));
+                        const key = columns.join(', ');
+                        let statement = statements.get(key);
+                        if (!statement) {
+                            const placeholders = columns.map(() => '?').join(', ');
+                            statement = await db.prepareAsync(
+                                `INSERT OR REPLACE INTO ${this.table} (id, ${key}) VALUES (?, ${placeholders})`
+                            );
+                            statements.set(key, statement);
+                        }
+                        await statement.executeAsync(
+                            item.id,
+                            ...columns.map((column) => this.toBindValue((item as Record<string, unknown>)[column]))
+                        );
+                    }
+                } finally {
+                    await Promise.all([...statements.values()].map((statement) => statement.finalizeAsync()));
+                }
+            });
         });
         this.notifyAll();
     }
@@ -128,11 +182,15 @@ export class SqliteRepository<T extends { id: string }, TNew extends Record<stri
     /** Deletes several rows at once (cloud sync applying removals made on another device). */
     async removeMany(ids: string[]): Promise<void> {
         if (ids.length === 0) return;
-        await this.runExclusive(async (db) => {
-            for (const id of ids) {
-                await db.runAsync(`DELETE FROM ${this.table} WHERE id = ?`, id);
-            }
-        });
+        await this.runExclusive((db) =>
+            db.withTransactionAsync(async () => {
+                for (let start = 0; start < ids.length; start += ID_CHUNK_SIZE) {
+                    const chunk = ids.slice(start, start + ID_CHUNK_SIZE);
+                    const placeholders = chunk.map(() => '?').join(', ');
+                    await db.runAsync(`DELETE FROM ${this.table} WHERE id IN (${placeholders})`, ...chunk);
+                }
+            })
+        );
         this.notifyAll();
     }
 
