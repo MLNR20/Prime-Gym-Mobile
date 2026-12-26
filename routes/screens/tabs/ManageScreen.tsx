@@ -1,8 +1,9 @@
 import { useEffect, useState, type ComponentProps } from 'react';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import AttendanceScreen from '../manage/AttendanceScreen';
 import SubscribersScreen from '../manage/SubscribersScreen';
 import EquipmentScreen from '../manage/EquipmentScreen';
 import ContactsScreen from '../manage/ContactsScreen';
@@ -13,9 +14,10 @@ import FinanceScreen from '../manage/FinanceScreen';
 import ReportsScreen from '../manage/ReportsScreen';
 import { palette, themedStyles } from '../../../utils/theme';
 
-export type ManageSection = 'subscribers' | 'finance' | 'reports' | 'exercises' | 'programs' | 'equipment' | 'contacts' | 'lockerKeys';
+export type ManageSection = 'attendance' | 'subscribers' |'finance' | 'reports' | 'exercises' | 'programs' | 'equipment' | 'contacts' | 'lockerKeys';
 
 const SECTIONS: { value: ManageSection; label: string; icon: ComponentProps<typeof MaterialCommunityIcons>['name'] }[] = [
+    { value: 'attendance', label: 'Attendance', icon: 'check-all' },
     { value: 'subscribers', label: 'Subscribers', icon: 'account-group' },
     { value: 'finance', label: 'Finance', icon: 'cash-multiple' },
     { value: 'exercises', label: 'Exercises', icon: 'arm-flex-outline' },
@@ -49,21 +51,22 @@ export default function ManageScreen() {
                 <View style={styles.hubHeader}>
                     <Text style={styles.hubTitle} className="text-[1.45rem] font-poppins-bold">Manage</Text>
                 </View>
-                <View style={styles.hubGrid}>
+                <ScrollView contentContainerStyle={styles.hubGrid}>
                     {SECTIONS.map((item) => (
                         <Pressable key={item.value} style={styles.hubTile} onPress={() => setSection(item.value)}>
                             <MaterialCommunityIcons name={item.icon} size={32} color="#F59E0B" />
                             <Text style={styles.hubItemTitle}>{item.label}</Text>
                         </Pressable>
                     ))}
-                </View>
+                </ScrollView>
             </View>
         );
     }
 
     return (
         <View style={styles.screen}>
-            {section === 'subscribers' && <SubscribersScreen onBack={() => setSection(null)} />}
+            {section === 'attendance' && <AttendanceScreen onBack={() => setSection(null)} />}
+            {section === 'subscribers' &&<SubscribersScreen onBack={() => setSection(null)} />}
             {section === 'finance' && <FinanceScreen onBack={() => setSection(null)} />}
             {section === 'reports' && <ReportsScreen onBack={() => setSection(null)} />}
             {section === 'exercises' && <ExercisesScreen onBack={() => setSection(null)} />}
@@ -93,6 +96,7 @@ const styles = themedStyles(() => StyleSheet.create({
         flexDirection: 'row',
         flexWrap: 'wrap',
         paddingHorizontal: 32,
+        paddingBottom: 24,
         gap: 12,
     },
     hubTile: {

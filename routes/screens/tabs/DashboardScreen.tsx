@@ -12,6 +12,9 @@ export default function DashboardScreen() {
     const navigateToManage = (section: string) => (navigation.navigate as (name: string, params: object) => void)('Manage', { section });
 
     const handleQuickAction = (key: string) => {
+        if (key === 'attendance') {
+            navigateToManage('attendance');
+        }
         if (key === 'members') {
             navigateToManage('subscribers');
         }

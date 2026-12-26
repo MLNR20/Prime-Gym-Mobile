@@ -8,7 +8,11 @@ import SearchNavbar from '../../../components/headers/SearchNavbar';
 import { useAttendanceViewModel } from '../../../viewmodels/useAttendanceViewModel';
 import { palette, themedStyles } from '../../../utils/theme';
 
-export default function AttendanceScreen() {
+type AttendanceScreenProps = {
+    onBack: () => void;
+};
+
+export default function AttendanceScreen({ onBack }: AttendanceScreenProps) {
     const {
         rows,
         members,
@@ -51,6 +55,7 @@ export default function AttendanceScreen() {
         <View style={styles.screen}>
             <SearchNavbar
                 title="Attendance"
+                onBack={onBack}
                 onAddPress={() => setIsAdding(true)}
                 searchPlaceholder="Search attendance"
                 query={query}
