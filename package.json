@@ -39,6 +39,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "test": "node --import ./tests/register.mjs --test \"tests/**/*.test.mjs\"",
     "seed:subscribers": "node --env-file=.env scripts/seedSubscribers.mjs"
   },
   "private": true
